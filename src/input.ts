@@ -86,10 +86,17 @@ export class Input {
     return true;
   }
 
+  private gamepadBlocked = false;
+
   private firstGamepad(): Gamepad | null {
-    if (!navigator.getGamepads) return null;
-    for (const pad of navigator.getGamepads()) {
-      if (pad && pad.connected) return pad;
+    if (this.gamepadBlocked || !navigator.getGamepads) return null;
+    try {
+      for (const pad of navigator.getGamepads()) {
+        if (pad && pad.connected) return pad;
+      }
+    } catch {
+      // iframe 권한 정책으로 막힌 환경에서는 컨트롤러 없이 키보드만 쓴다.
+      this.gamepadBlocked = true;
     }
     return null;
   }
