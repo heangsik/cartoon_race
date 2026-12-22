@@ -154,8 +154,24 @@ let car: CarState = {
   vz: 0,
 };
 
-let countdown = 3.6; // 3, 2, 1, 출발!
+let countdown = 0; // 시작 버튼을 눌러야 3.6부터 센다.
 let goFlash = 0;
+let started = false;
+
+function startGame(): void {
+  if (started) return;
+  started = true;
+  countdown = 3.6; // 3, 2, 1, 출발!
+  document.getElementById("start-screen")?.remove();
+}
+document
+  .getElementById("start-button")
+  ?.addEventListener("click", startGame);
+window.addEventListener("keydown", (e) => {
+  if (!started && (e.code === "Enter" || e.code === "NumpadEnter")) {
+    startGame();
+  }
+});
 
 function resetCar(): void {
   const info = getTrackInfo(car.x, car.z, course);
@@ -191,7 +207,11 @@ function frame(): void {
     resetCar();
   }
 
-  if (countdown > 0) {
+  if (!started && input.startButtonPressed()) {
+    startGame();
+  }
+
+  if (started && countdown > 0) {
     countdown -= dt;
     if (countdown > 0.6) {
       hud.setCenter(String(Math.ceil(countdown - 0.6)));
@@ -205,7 +225,7 @@ function frame(): void {
     if (goFlash <= 0) hud.setCenter("");
   }
 
-  if (countdown <= 0) {
+  if (started && countdown <= 0) {
     // 물리는 잘게 나눠 계산해 가드레일 뚫림을 막는다.
     const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
     const subDt = dt / steps;

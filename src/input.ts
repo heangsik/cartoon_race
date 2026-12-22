@@ -74,6 +74,12 @@ export class Input {
     return { throttle, brake, steer, handbrake };
   }
 
+  // 시작 화면에서 컨트롤러 A 버튼으로 시작할 수 있게 한다.
+  startButtonPressed(): boolean {
+    const pad = this.firstGamepad();
+    return pad?.buttons[0]?.pressed ?? false;
+  }
+
   consumeCameraPressed(): boolean {
     if (this.cameraPressCount === 0) return false;
     this.cameraPressCount -= 1;

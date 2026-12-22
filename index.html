@@ -81,6 +81,26 @@
         opacity: 0;
         transition: opacity 0.25s;
       }
+      #start-screen {
+        position: fixed; inset: 0; z-index: 10;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(34, 48, 60, 0.25);
+      }
+      #start-screen .card {
+        text-align: center; color: #22303c;
+        background: rgba(255,255,255,0.92);
+        border: 3px solid rgba(34,48,60,0.85); border-radius: 20px;
+        padding: 28px 40px; box-shadow: 0 6px 0 rgba(34,48,60,0.35);
+      }
+      #start-screen h1 { margin: 0 0 8px; font-size: 34px; font-weight: 900; }
+      #start-screen p { margin: 0 0 20px; font-size: 15px; line-height: 1.6; }
+      #start-button {
+        font: inherit; font-size: 22px; font-weight: 900; color: #fff;
+        background: #e23b3b; border: 3px solid rgba(34,48,60,0.85);
+        border-radius: 14px; padding: 12px 44px; cursor: pointer;
+        box-shadow: 0 4px 0 rgba(34,48,60,0.45);
+      }
+      #start-button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(34,48,60,0.45); }
       #hud-help {
         position: absolute;
         bottom: 14px;
@@ -101,6 +121,13 @@
   <body>
     <div id="game"></div>
     <div id="hud"></div>
+    <div id="start-screen">
+      <div class="card">
+        <h1>카툰 레이싱 연습</h1>
+        <p>W 가속 · S 브레이크/후진 · A/D 조향 · 스페이스 드리프트<br />컨트롤러는 RT 가속 · LT 브레이크 · 스틱 조향 · B 드리프트</p>
+        <button id="start-button" type="button">시작</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
