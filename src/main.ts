@@ -23,23 +23,97 @@ import { Effects } from "./effects";
 import { loadBestLap, saveBestLap } from "./storage";
 
 const container = document.getElementById("game")!;
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+
+// index.html의 부팅 안내(로딩/오류 표시)와 연결된다. 없으면 무시한다.
+type BootHooks = {
+  __bootOk?: () => void;
+  __bootError?: (message: string) => void;
+};
+const bootHooks = window as unknown as BootHooks;
+
+// WebGL 컨텍스트 생성이 환경에 따라 실패할 수 있다(하드웨어 가속 꺼짐,
+// GPU 차단 목록 등). 실패하면 배경색만 남으므로, 가벼운 설정으로
+// 차례로 다시 시도하고 그래도 안 되면 화면에 이유를 보여 준다.
+function createRenderer(): { renderer: THREE.WebGLRenderer; degraded: boolean } {
+  const attempts: THREE.WebGLRendererParameters[] = [
+    { antialias: true, powerPreference: "high-performance" },
+    { antialias: false },
+    { antialias: false, powerPreference: "low-power" },
+  ];
+  let lastError: unknown = null;
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      return { renderer: new THREE.WebGLRenderer(attempts[i]), degraded: i > 0 };
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
+
+let renderer: THREE.WebGLRenderer;
+let degradedGraphics = false;
+try {
+  const created = createRenderer();
+  renderer = created.renderer;
+  degradedGraphics = created.degraded;
+} catch (e) {
+  bootHooks.__bootError?.(
+    "이 기기에서 3D 그래픽(WebGL)을 시작하지 못했어요. " +
+      "브라우저의 하드웨어 가속을 켜거나 다른 브라우저에서 열어 보세요." +
+      (e instanceof Error && e.message ? ` (${e.message})` : ""),
+  );
+  throw e;
+}
+renderer.setPixelRatio(
+  degradedGraphics ? 1 : Math.min(window.devicePixelRatio || 1, 1.75),
+);
+renderer.shadowMap.enabled = !degradedGraphics;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
+
+renderer.domElement.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  bootHooks.__bootError?.(
+    "그래픽 연결이 끊겼어요. 아래 버튼으로 다시 시작해 보세요.",
+  );
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  window.location.reload();
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xaee3f5);
 scene.fog = new THREE.Fog(0xaee3f5, 180, 420);
 
+// iframe이 처음에는 0 크기로 잡혔다가 커지는 경우에도 화면이 따라가도록
+// 컨테이너 크기를 기준으로 잡고, 프레임마다 달라졌는지 확인한다.
+function viewportSize(): { w: number; h: number } {
+  const w = container.clientWidth || window.innerWidth || 1;
+  const h = container.clientHeight || window.innerHeight || 1;
+  return { w: Math.max(1, w), h: Math.max(1, h) };
+}
+
+const initialSize = viewportSize();
 const camera = new THREE.PerspectiveCamera(
   62,
-  window.innerWidth / window.innerHeight,
+  initialSize.w / initialSize.h,
   0.1,
   600,
 );
+
+let lastWidth = 0;
+let lastHeight = 0;
+function syncSize(): void {
+  const { w, h } = viewportSize();
+  if (w === lastWidth && h === lastHeight) return;
+  lastWidth = w;
+  lastHeight = h;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+syncSize();
 
 const hemi = new THREE.HemisphereLight(0xcfefff, 0x77b255, 0.95);
 scene.add(hemi);
@@ -96,16 +170,15 @@ function resetCar(): void {
   cameraRig.snap();
 }
 
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener("resize", syncSize);
 
 const clock = new THREE.Clock();
 
+let booted = false;
+
 function frame(): void {
   requestAnimationFrame(frame);
+  syncSize();
   const dt = Math.min(clock.getDelta(), 0.05);
   const carInput = input.update(dt);
 
@@ -171,6 +244,11 @@ function frame(): void {
   });
 
   renderer.render(scene, camera);
+
+  if (!booted) {
+    booted = true;
+    bootHooks.__bootOk?.();
+  }
 }
 
 hud.showCameraName(cameraRig.presetName);
