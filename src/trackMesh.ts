@@ -59,7 +59,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
 
   // 포장도로
   const asphalt = new THREE.MeshStandardMaterial({
-    color: 0x4b4f57,
+    color: 0x2e3448,
     roughness: 0.95,
     side: THREE.DoubleSide,
   });
@@ -80,7 +80,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
     roughness: 0.85,
     side: THREE.DoubleSide,
   });
-  const red = new THREE.Color(0xd64541);
+  const red = new THREE.Color(0xe23b2e);
   const white = new THREE.Color(0xf5f2e6);
   const curbColor = (arc: number) =>
     Math.floor(arc / 4) % 2 === 0 ? red : white;
@@ -131,9 +131,9 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
 function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
   const group = new THREE.Group();
   const railMat = new THREE.MeshStandardMaterial({
-    color: 0xb9c2cc,
-    roughness: 0.4,
-    metalness: 0.55,
+    color: 0x3a4256,
+    roughness: 0.6,
+    metalness: 0.2,
     side: THREE.DoubleSide,
   });
   // 세로 띠: ribbon을 높이 방향으로 세운다.
@@ -161,7 +161,7 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
 
   // 기둥
   const postGeo = new THREE.BoxGeometry(0.14, 0.8, 0.14);
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x8a939c, roughness: 0.6 });
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3242, roughness: 0.6 });
   const totalLength = courseLength(course);
   const postCount = Math.floor(totalLength / 9);
   const posts = new THREE.InstancedMesh(postGeo, postMat, postCount);
