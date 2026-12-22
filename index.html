@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>카툰 레이싱 연습</title>
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #aee3f5;
+        font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+        user-select: none;
+      }
+      #game { position: fixed; inset: 0; }
+      #game canvas { display: block; }
+      #hud { position: fixed; inset: 0; pointer-events: none; color: #22303c; }
+      .panel {
+        position: absolute;
+        background: rgba(255, 255, 255, 0.78);
+        border: 3px solid rgba(34, 48, 60, 0.85);
+        border-radius: 16px;
+        padding: 12px 16px;
+        box-shadow: 0 4px 0 rgba(34, 48, 60, 0.35);
+      }
+      #lap-panel { top: 16px; left: 16px; min-width: 190px; }
+      #lap-panel .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      #lap-panel .row strong { font-variant-numeric: tabular-nums; }
+      #lap-panel .small { font-size: 13px; opacity: 0.75; }
+      #speed-panel {
+        top: 16px;
+        right: 16px;
+        text-align: center;
+        min-width: 92px;
+      }
+      #hud-speed { font-size: 42px; font-weight: 800; line-height: 1; }
+      #speed-panel .unit { font-size: 13px; font-weight: 700; opacity: 0.7; }
+      #hud-center {
+        position: absolute;
+        top: 34%;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 92px;
+        font-weight: 900;
+        color: #ffffff;
+        text-shadow: 0 5px 0 rgba(34, 48, 60, 0.55);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      #hud-wrongway {
+        position: absolute;
+        top: 18%;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 40px;
+        font-weight: 900;
+        color: #e23b3b;
+        text-shadow: 0 3px 0 rgba(255, 255, 255, 0.8);
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      #hud-camera {
+        position: absolute;
+        bottom: 84px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 800;
+        color: #ffffff;
+        text-shadow: 0 2px 0 rgba(34, 48, 60, 0.6);
+        opacity: 0;
+        transition: opacity 0.25s;
+      }
+      #hud-help {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.5;
+        color: #22303c;
+        background: rgba(255, 255, 255, 0.65);
+        border-radius: 12px;
+        padding: 7px 16px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="hud"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
