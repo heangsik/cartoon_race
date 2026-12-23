@@ -86,8 +86,11 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 
 const scene = new THREE.Scene();
 // 하늘은 scenery의 그라데이션 돔이 그리고, 이 색은 그 뒤 배경값이다.
-scene.background = new THREE.Color(0xffb37a);
-scene.fog = new THREE.Fog(0xffb37a, 400, 900);
+scene.background = new THREE.Color(0xffab66);
+scene.fog = new THREE.Fog(0xffc49a, 380, 950);
+// 노을빛 색조를 살리되 색이 탁해지지 않게 노출만 살짝 올린다.
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.14;
 
 // iframe이 처음에는 0 크기로 잡혔다가 커지는 경우에도 화면이 따라가도록
 // 컨테이너 크기를 기준으로 잡고, 프레임마다 달라졌는지 확인한다.
@@ -118,16 +121,19 @@ function syncSize(): void {
 }
 syncSize();
 
-const hemi = new THREE.HemisphereLight(0xffd9b0, 0x4d8f2e, 0.95);
+const hemi = new THREE.HemisphereLight(0xbfd9ff, 0x7a9a4a, 0.62);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffb36b, 2.3);
+const sun = new THREE.DirectionalLight(0xffb066, 3.05);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -55;
-sun.shadow.camera.right = 55;
-sun.shadow.camera.top = 55;
-sun.shadow.camera.bottom = -55;
-sun.shadow.camera.far = 220;
+sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.camera.left = -72;
+sun.shadow.camera.right = 72;
+sun.shadow.camera.top = 72;
+sun.shadow.camera.bottom = -72;
+sun.shadow.camera.far = 280;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.5;
+sun.shadow.radius = 5;
 scene.add(sun);
 scene.add(sun.target);
 
@@ -268,7 +274,7 @@ function frame(): void {
   cameraRig.update(camera, car, vf, dt, carY);
 
   // 그림자 범위가 차를 따라다닌다.
-  sun.position.set(car.x + 55, carY + 80, car.z + 30);
+  sun.position.set(car.x - 48, carY + 78, car.z - 58);
   sun.target.position.set(car.x, carY, car.z);
 
   hud.update({

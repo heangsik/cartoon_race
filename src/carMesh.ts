@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { roundedBox } from "./scenery";
+import { carRedUrl } from "./assets/textures";
 
 // 미니 형태를 모티브로 한 카툰풍 차. 브랜드 로고와 이름은 쓰지 않는다.
 // 차 앞방향은 +X 축이다.
@@ -12,24 +13,51 @@ export class CarMesh {
   private pitch = 0;
 
   constructor() {
-    const brush = makeBrushTexture();
-    const red = new THREE.MeshStandardMaterial({ color: 0xe23b3b, roughness: 0.5, map: brush });
-    const white = new THREE.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.55, map: brush });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.7 });
+    // 과슈 화풍: 빨간 붓결 그림 텍스처를 차체에 붙이고, 나머지 면도
+    // 같은 붓결을 요철(bump)로 얹어 물감으로 칠한 것처럼 보이게 한다.
+    // 광택은 줄여 그림 쪽으로 맞춘다.
+    const brushTex = new THREE.TextureLoader().load(carRedUrl);
+    brushTex.colorSpace = THREE.SRGBColorSpace;
+    brushTex.wrapS = THREE.MirroredRepeatWrapping;
+    brushTex.wrapT = THREE.MirroredRepeatWrapping;
+    brushTex.anisotropy = 8;
+    brushTex.repeat.set(2, 2);
+    const red = new THREE.MeshStandardMaterial({
+      map: brushTex,
+      bumpMap: brushTex,
+      bumpScale: 0.15,
+      roughness: 0.88,
+    });
+    const white = new THREE.MeshStandardMaterial({
+      color: 0xf3ead6,
+      bumpMap: brushTex,
+      bumpScale: 0.1,
+      roughness: 0.9,
+    });
+    const dark = new THREE.MeshStandardMaterial({
+      color: 0x2e2a33,
+      bumpMap: brushTex,
+      bumpScale: 0.08,
+      roughness: 0.95,
+    });
     const glass = new THREE.MeshStandardMaterial({
-      color: 0x9fd4e8,
-      roughness: 0.15,
-      metalness: 0.1,
+      color: 0x7fb6cf,
+      bumpMap: brushTex,
+      bumpScale: 0.08,
+      roughness: 0.65,
     });
     const cream = new THREE.MeshStandardMaterial({
-      color: 0xfff2c4,
+      color: 0xffe9a8,
       emissive: 0xffdf8a,
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.35,
+      roughness: 0.8,
     });
     const chrome = new THREE.MeshStandardMaterial({
-      color: 0xc9ced6,
-      roughness: 0.35,
-      metalness: 0.6,
+      color: 0xd8d2c4,
+      bumpMap: brushTex,
+      bumpScale: 0.08,
+      roughness: 0.85,
+      metalness: 0,
     });
 
     const add = (
@@ -148,40 +176,4 @@ add(roundedBox(2.08, 0.2, 1.74, 0.09), white, -0.18, 1.59, 0);
     this.body.rotation.z = this.pitch;
     this.body.position.y = Math.abs(forwardSpeed) > 1 ? Math.sin(performance.now() * 0.03) * 0.008 : 0;
   }
-}
-
-// 차체에 옅게 입히는 붓결 텍스처
-function makeBrushTexture(): THREE.Texture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#d9cdb8";
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.lineCap = "round";
-  let seed = 4242;
-  const rand = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    return seed / 0x7fffffff;
-  };
-  for (let i = 0; i < 420; i++) {
-    const warm = rand() < 0.6;
-    ctx.strokeStyle = warm
-      ? `rgba(255,228,196,${0.18 + rand() * 0.3})`
-      : `rgba(150,130,170,${0.14 + rand() * 0.24})`;
-    ctx.lineWidth = 3 + rand() * 8;
-    const x = rand() * 128;
-    const y = rand() * 128;
-    const len = 8 + rand() * 30;
-    const angle = (rand() - 0.5) * 0.6;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }

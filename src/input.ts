@@ -8,6 +8,14 @@ export class Input {
   private resetPressCount = 0;
   private prevPadCamera = false;
   private prevPadReset = false;
+  // 터치 버튼 상태. 멀티터치라 버튼마다 눌린 손가락(pointerId)을 따로 센다.
+  private touch = {
+    left: new Set<number>(),
+    right: new Set<number>(),
+    throttle: new Set<number>(),
+    brake: new Set<number>(),
+    handbrake: new Set<number>(),
+  };
 
   constructor() {
     window.addEventListener("keydown", (e) => {
@@ -28,6 +36,74 @@ export class Input {
     });
     window.addEventListener("blur", () => {
       this.keys.clear();
+      for (const set of Object.values(this.touch)) set.clear();
+      document
+        .querySelectorAll(".touch-btn.active")
+        .forEach((el) => el.classList.remove("active"));
+    });
+    this.setupTouch();
+  }
+
+  private setupTouch(): void {
+    const coarse =
+      window.matchMedia?.("(pointer: coarse)").matches ||
+      "ontouchstart" in window ||
+      window.innerWidth <= 820;
+    if (coarse) document.body.classList.add("touch");
+    // 데스크톱에서도 처음 터치하면 버튼을 보여 준다.
+    window.addEventListener(
+      "touchstart",
+      () => document.body.classList.add("touch"),
+      { passive: true },
+    );
+    // 길게 눌러 나오는 메뉴와 핀치 확대가 게임을 방해하지 않게 막는다.
+    window.addEventListener("contextmenu", (e) => e.preventDefault());
+    document.addEventListener("gesturestart", (e) => e.preventDefault());
+
+    const bindHold = (id: string, set: Set<number>) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const release = (e: PointerEvent) => {
+        set.delete(e.pointerId);
+        if (set.size === 0) el.classList.remove("active");
+      };
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          // 캡처가 안 돼도 pointerup/cancel로 풀린다.
+        }
+        set.add(e.pointerId);
+        el.classList.add("active");
+      });
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+      el.addEventListener("lostpointercapture", release);
+    };
+    bindHold("touch-left", this.touch.left);
+    bindHold("touch-right", this.touch.right);
+    bindHold("touch-throttle", this.touch.throttle);
+    bindHold("touch-brake", this.touch.brake);
+    bindHold("touch-handbrake", this.touch.handbrake);
+
+    const bindTap = (id: string, action: () => void) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        el.classList.add("active");
+        action();
+      });
+      const off = () => el.classList.remove("active");
+      el.addEventListener("pointerup", off);
+      el.addEventListener("pointercancel", off);
+    };
+    bindTap("touch-camera", () => {
+      this.cameraPressCount += 1;
+    });
+    bindTap("touch-reset", () => {
+      this.resetPressCount += 1;
     });
   }
 
@@ -38,17 +114,19 @@ export class Input {
   update(dt: number): CarInput {
     // 키보드 조향 보정: 핸들이 부드럽게 차오르고 돌아온다.
     const steerTarget =
-      (this.has("KeyD", "ArrowRight") ? 1 : 0) -
-      (this.has("KeyA", "ArrowLeft") ? 1 : 0);
+      (this.has("KeyD", "ArrowRight") || this.touch.right.size > 0 ? 1 : 0) -
+      (this.has("KeyA", "ArrowLeft") || this.touch.left.size > 0 ? 1 : 0);
     const rate = steerTarget === 0 ? 5.5 : 3.2;
     const diff = steerTarget - this.keyboardSteer;
     const step = Math.sign(diff) * Math.min(Math.abs(diff), rate * dt);
     this.keyboardSteer += step;
 
-    let throttle = this.has("KeyW", "ArrowUp") ? 1 : 0;
-    let brake = this.has("KeyS", "ArrowDown") ? 1 : 0;
+    let throttle =
+      this.has("KeyW", "ArrowUp") || this.touch.throttle.size > 0 ? 1 : 0;
+    let brake =
+      this.has("KeyS", "ArrowDown") || this.touch.brake.size > 0 ? 1 : 0;
     let steer = this.keyboardSteer;
-    let handbrake = this.has("Space");
+    let handbrake = this.has("Space") || this.touch.handbrake.size > 0;
 
     const pad = this.firstGamepad();
     if (pad) {

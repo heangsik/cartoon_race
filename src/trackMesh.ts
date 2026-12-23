@@ -66,10 +66,9 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
 
   // 포장도로
   const asphalt = new THREE.MeshStandardMaterial({
-    color: 0x24335e,
-    roughness: 0.95,
+    color: 0x353c4e,
+    roughness: 0.92,
     side: THREE.DoubleSide,
-    map: makeBrushTexture(1357),
   });
   group.add(flatMesh(ribbon(course, -half, half, 0.02), asphalt));
 
@@ -78,7 +77,6 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
     color: 0xf5f2e6,
     roughness: 0.8,
     side: THREE.DoubleSide,
-    map: makeBrushTexture(2468),
   });
   group.add(flatMesh(ribbon(course, half - 0.45, half - 0.05, 0.045), lineMat));
   group.add(flatMesh(ribbon(course, -half + 0.05, -half + 0.45, 0.045), lineMat));
@@ -88,7 +86,6 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
     vertexColors: true,
     roughness: 0.85,
     side: THREE.DoubleSide,
-    map: makeBrushTexture(3579),
   });
   const red = new THREE.Color(0xe23b2e);
   const white = new THREE.Color(0xf5f2e6);
@@ -143,9 +140,8 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
   const railMat = new THREE.MeshStandardMaterial({
     color: 0x3a4256,
     roughness: 0.6,
-    metalness: 0.1,
+    metalness: 0.25,
     side: THREE.DoubleSide,
-    map: makeBrushTexture(4680),
   });
   // 세로 띠: ribbon을 높이 방향으로 세운다.
   const positions: number[] = [];
@@ -216,67 +212,7 @@ function makeCheckerTexture(): THREE.Texture {
       ctx.fillRect(x * cell, y * cell, cell, cell);
     }
   }
-  ctx.lineCap = "round";
-  let seed = 777;
-  const rand = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    return seed / 0x7fffffff;
-  };
-  for (let i = 0; i < 160; i++) {
-    ctx.strokeStyle = `rgba(255,230,200,${0.05 + rand() * 0.1})`;
-    ctx.lineWidth = 2 + rand() * 4;
-    const x = rand() * canvas.width;
-    const y = rand() * canvas.height;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 6 + rand() * 18, y + (rand() - 0.5) * 6);
-    ctx.stroke();
-  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-// 도로·연석에 입히는 붓결 텍스처
-function makeBrushTexture(seedStart: number): THREE.Texture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#c9bda6";
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.lineCap = "round";
-  let seed = seedStart;
-  const rand = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    return seed / 0x7fffffff;
-  };
-  const colors = [
-    "255,255,255",
-    "255,232,196",
-    "255,205,160",
-    "190,215,250",
-    "150,130,190",
-    "105,90,130",
-    "120,85,55",
-  ];
-  for (let i = 0; i < 700; i++) {
-    const c = colors[Math.floor(rand() * colors.length)];
-    ctx.strokeStyle = `rgba(${c},${0.2 + rand() * 0.36})`;
-    ctx.lineWidth = 5 + rand() * 12;
-    const x = rand() * 256;
-    const y = rand() * 256;
-    const len = 26 + rand() * 90;
-    const angle = (rand() - 0.5) * 0.7;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
   return tex;
 }
