@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CarState } from "./carPhysics";
 import { loadCameraPreset, saveCameraPreset } from "./storage";
+import { heightAt } from "./trackData";
 
 type Preset = {
   name: string;
@@ -40,20 +41,20 @@ export class CameraRig {
     this.smoothedHeading = null;
   }
 
-  update(camera: THREE.PerspectiveCamera, car: CarState, speed: number, dt: number): void {
+  update(camera: THREE.PerspectiveCamera, car: CarState, speed: number, dt: number, carY = 0): void {
     const preset = CAMERA_PRESETS[this.index];
 
     // 카메라 방향은 차 방향보다 살짝 늦게 따라온다 (코너에서 앞이 보이게).
     if (this.smoothedHeading === null) {
       this.smoothedHeading = car.heading;
-      this.pos.copy(this.desiredPos(preset, car, car.heading, speed));
+      this.pos.copy(this.desiredPos(preset, car, car.heading, speed, carY));
     } else {
       const diff = wrapAngle(car.heading - this.smoothedHeading);
       const rate = this.index === 3 ? 30 : 3.4;
       this.smoothedHeading += diff * (1 - Math.exp(-rate * dt));
     }
 
-    const desired = this.desiredPos(preset, car, this.smoothedHeading, speed);
+    const desired = this.desiredPos(preset, car, this.smoothedHeading, speed, carY);
     const t = 1 - Math.exp(-preset.followRate * dt);
     this.pos.lerp(desired, t);
     camera.position.copy(this.pos);
@@ -62,7 +63,7 @@ export class CameraRig {
     const fz = Math.sin(car.heading);
     camera.lookAt(
       car.x + fx * preset.lookAhead,
-      this.index === 3 ? 1.1 : 1.2,
+      carY + (this.index === 3 ? 1.1 : 1.2),
       car.z + fz * preset.lookAhead,
     );
 
@@ -79,15 +80,16 @@ export class CameraRig {
     car: CarState,
     heading: number,
     speed: number,
+    carY: number,
   ): THREE.Vector3 {
     const speedStretch =
       this.index === 3 ? 0 : Math.min(Math.abs(speed) / 38, 1) * 2.2;
     const dist = preset.distance + speedStretch;
-    return new THREE.Vector3(
-      car.x - Math.cos(heading) * dist,
-      preset.height,
-      car.z - Math.sin(heading) * dist,
-    );
+    const x = car.x - Math.cos(heading) * dist;
+    const z = car.z - Math.sin(heading) * dist;
+    // 경사에서 카메라가 언덕에 파묻히지 않게 지형 높이 위로 띄운다.
+    const y = Math.max(carY + preset.height, heightAt(x, z) + 2.4);
+    return new THREE.Vector3(x, y, z);
   }
 }
 

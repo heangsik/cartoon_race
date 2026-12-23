@@ -70,6 +70,9 @@ export type CourseDefinition = {
   cornerRadius: number;
   roadWidth: number; // 차 서너 대가 나란히 지나갈 폭 (표시는 2차선)
   guardrailOffset: number; // 중심선에서 가드레일까지 거리
+  elevationHeight: number; // 오르막 최고 높이 (m)
+  elevationWaves: number; // 한 바퀴에 오르내리는 횟수
+  bankingAngle: number; // 코너 뱅킹 각도 (rad, 안쪽으로 기운다)
   theme: CourseThemeId;
   defaultSurface: SurfaceConditionId; // 도로 부분의 기본 상태
 };
@@ -81,6 +84,9 @@ export const DEFAULT_COURSE: CourseDefinition = {
   cornerRadius: 40,
   roadWidth: 10,
   guardrailOffset: 8.5,
+  elevationHeight: 9,
+  elevationWaves: 2,
+  bankingAngle: 0.17,
   theme: "countryside",
   defaultSurface: "dry-asphalt",
 };

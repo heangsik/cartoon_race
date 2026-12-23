@@ -9,7 +9,9 @@ import { DEFAULT_CAR_SETUP, DEFAULT_COURSE } from "./config";
 import {
   applyGuardrail,
   getTrackInfo,
+  heightAt,
   pointAtProgress,
+  slopeAccelAt,
   TRACK_LENGTH,
 } from "./trackData";
 import { buildTrack } from "./trackMesh";
@@ -85,7 +87,7 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 const scene = new THREE.Scene();
 // 하늘은 scenery의 그라데이션 돔이 그리고, 이 색은 그 뒤 배경값이다.
 scene.background = new THREE.Color(0xffb37a);
-scene.fog = new THREE.Fog(0xffc491, 330, 720);
+scene.fog = new THREE.Fog(0xffb37a, 400, 900);
 
 // iframe이 처음에는 0 크기로 잡혔다가 커지는 경우에도 화면이 따라가도록
 // 컨테이너 크기를 기준으로 잡고, 프레임마다 달라졌는지 확인한다.
@@ -116,11 +118,11 @@ function syncSize(): void {
 }
 syncSize();
 
-const hemi = new THREE.HemisphereLight(0xffe3c2, 0x6fa843, 1.15);
+const hemi = new THREE.HemisphereLight(0xffd9b0, 0x4d8f2e, 0.95);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffdfae, 1.85);
+const sun = new THREE.DirectionalLight(0xffb36b, 2.3);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -55;
 sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 55;
@@ -232,7 +234,7 @@ function frame(): void {
     const subDt = dt / steps;
     for (let i = 0; i < steps; i++) {
       const info = getTrackInfo(car.x, car.z, course);
-      car = stepCar(car, carInput, info.surface, subDt, carSetup);
+      car = stepCar(car, carInput, info.surface, subDt, carSetup, slopeAccelAt(info));
       car = applyGuardrail(car, subDt, course);
     }
 
@@ -245,14 +247,29 @@ function frame(): void {
 
   const vf = forwardSpeed(car);
   const vr = lateralSpeed(car);
-  carMesh.update(car.x, car.z, car.heading, vf, vr, carInput.steer, carInput.throttle, dt);
-  effects.update(car, vr, vf, dt);
+  // 노면 높이와 기울기: 앞뒤·좌우 높이를 재서 차 자세를 맞춘다.
+  const carY = heightAt(car.x, car.z, course);
+  const fx = Math.cos(car.heading);
+  const fz = Math.sin(car.heading);
+  const rx = -Math.sin(car.heading);
+  const rz = Math.cos(car.heading);
+  const hAhead = heightAt(car.x + fx * 1.8, car.z + fz * 1.8, course);
+  const hBehind = heightAt(car.x - fx * 1.8, car.z - fz * 1.8, course);
+  const hRight = heightAt(car.x + rx * 0.9, car.z + rz * 0.9, course);
+  const hLeft = heightAt(car.x - rx * 0.9, car.z - rz * 0.9, course);
+  const surfacePitch = Math.atan2(hAhead - hBehind, 3.6);
+  const surfaceRoll = -Math.atan2(hRight - hLeft, 1.8);
+  carMesh.update(
+    car.x, car.z, car.heading, vf, vr, carInput.steer, carInput.throttle, dt,
+    carY, surfacePitch, surfaceRoll,
+  );
+  effects.update(car, vr, vf, dt, carY);
   scenery.update(dt);
-  cameraRig.update(camera, car, vf, dt);
+  cameraRig.update(camera, car, vf, dt, carY);
 
   // 그림자 범위가 차를 따라다닌다.
-  sun.position.set(car.x + 55, 80, car.z + 30);
-  sun.target.position.set(car.x, 0, car.z);
+  sun.position.set(car.x + 55, carY + 80, car.z + 30);
+  sun.target.position.set(car.x, carY, car.z);
 
   hud.update({
     speedKmh: vf * 3.6,
@@ -277,6 +294,9 @@ frame();
 
 // 헤드리스 확인용 상태 노출 (게임 동작에는 영향 없음)
 (window as unknown as { __game: unknown }).__game = {
+  renderer,
+  scene,
+  camera,
   getCar: () => ({ ...car }),
   getCameraIndex: () => cameraRig.index,
   getLap: () => ({

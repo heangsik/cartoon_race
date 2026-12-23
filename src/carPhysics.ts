@@ -31,12 +31,16 @@ export function lateralSpeed(state: CarState): number {
   return -state.vx * Math.sin(state.heading) + state.vz * Math.cos(state.heading);
 }
 
+// 경사가 주는 가속도 (trackData.slopeAccelAt). 평지에서는 {x:0, z:0}.
+export type SlopeAccel = { x: number; z: number };
+
 export function stepCar(
   state: CarState,
   input: CarInput,
   surface: Surface,
   dt: number,
   setup: CarSetup = DEFAULT_CAR_SETUP,
+  slope: SlopeAccel = { x: 0, z: 0 },
 ): CarState {
   if (dt <= 0) return { ...state };
 
@@ -86,11 +90,26 @@ export function stepCar(
   vf *= Math.exp(-drag * dt);
   if (input.throttle === 0 && input.brake === 0) {
     vf *= Math.exp(-setup.rollingDrag * dt);
-    if (Math.abs(vf) < 0.05) vf = 0;
   }
-  // 잔디에서 도로 최고 속도보다 빠르면 서서히 줄인다.
-  if (vf > maxSpeed) {
-    vf = Math.max(maxSpeed, vf - 14 * dt);
+  // 경사: 오르막에서는 느려지고 내리막에서는 빨라지며,
+  // 뱅킹은 코너 안쪽으로 차를 잡아 준다. 멈춰 있어도 경사면 굴러간다.
+  const slopeForward = slope.x * fx + slope.z * fz;
+  const slopeRight = slope.x * rx + slope.z * rz;
+  vf += slopeForward * dt;
+  // 뱅킹이 잡아 주는 느낌은 실제보다 살짝 과장한다 (아케이드 감각).
+  vr += slopeRight * dt * (input.handbrake ? 0.9 : 2);
+  if (
+    input.throttle === 0 &&
+    input.brake === 0 &&
+    Math.abs(vf) < 0.05 &&
+    Math.abs(slopeForward) < 0.3
+  ) {
+    vf = 0;
+  }
+  // 내리막에서는 최고 속도를 조금 넘겨 달릴 수 있다.
+  const effectiveMax = maxSpeed + Math.max(0, slopeForward) * 5;
+  if (vf > effectiveMax) {
+    vf = Math.max(effectiveMax, vf - 14 * dt);
   }
 
   const vx = fx * vf + rx * vr;

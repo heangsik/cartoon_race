@@ -117,3 +117,45 @@ describe("stepCar", () => {
     expect(forwardSpeed(s)).toBeGreaterThan(34);
   });
 });
+
+describe("stepCar 경사", () => {
+  const DT2 = 1 / 120;
+  function driveSlope(
+    state: CarState,
+    input: CarInput,
+    seconds: number,
+    slope: { x: number; z: number },
+  ): CarState {
+    let s = state;
+    for (let i = 0; i < Math.round(seconds / DT2); i++) {
+      s = stepCar(s, input, "dry-asphalt", DT2, undefined, slope);
+    }
+    return s;
+  }
+
+  it("오르막에서는 평지보다 느려지고 내리막에서는 빨라진다", () => {
+    const flat = driveSlope(moving, idle, 2, { x: 0, z: 0 });
+    const uphill = driveSlope(moving, idle, 2, { x: -1.1, z: 0 });
+    const downhill = driveSlope(moving, idle, 2, { x: 1.1, z: 0 });
+    expect(forwardSpeed(uphill)).toBeLessThan(forwardSpeed(flat) - 1.2);
+    expect(forwardSpeed(downhill)).toBeGreaterThan(forwardSpeed(flat) + 1.2);
+  });
+
+  it("멈춰 있어도 내리막에서는 굴러가기 시작한다", () => {
+    const s = driveSlope(
+      { x: 0, z: 0, heading: 0, vx: 0, vz: 0 },
+      idle,
+      1.5,
+      { x: 1.1, z: 0 },
+    );
+    expect(forwardSpeed(s)).toBeGreaterThan(0.8);
+  });
+
+  it("뱅킹은 옆으로 미끄러지는 차를 안쪽으로 잡아 준다", () => {
+    // 오른쪽(+z)으로 미끄러지는 차, 뱅킹 가속도는 왼쪽(-z)
+    const sliding: CarState = { x: 0, z: 0, heading: 0, vx: 22, vz: 6 };
+    const flat = driveSlope(sliding, { ...idle, throttle: 1 }, 0.8, { x: 0, z: 0 });
+    const banked = driveSlope(sliding, { ...idle, throttle: 1 }, 0.8, { x: 0, z: -1.6 });
+    expect(lateralSpeed(banked)).toBeLessThan(lateralSpeed(flat) - 0.25);
+  });
+});

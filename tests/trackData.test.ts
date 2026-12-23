@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   applyGuardrail,
+  bankingAt,
+  elevationAt,
   getTrackInfo,
+  gradeAt,
+  heightAt,
   pointAtProgress,
+  slopeAccelAt,
   TRACK_LENGTH,
 } from "../src/trackData";
+import { DEFAULT_COURSE } from "../src/config";
 
 describe("getTrackInfo", () => {
   it("중심선 위의 점은 도로다", () => {
@@ -51,6 +57,9 @@ describe("getTrackInfo", () => {
       cornerRadius: 20,
       roadWidth: 8,
       guardrailOffset: 7,
+      elevationHeight: 9,
+      elevationWaves: 2,
+      bankingAngle: 0.17,
       theme: "countryside" as const,
       defaultSurface: "dry-asphalt" as const,
     };
@@ -73,5 +82,60 @@ describe("getTrackInfo", () => {
     const inner = applyGuardrail({ x: 0, z: 40 - 9.5, vx: 20, vz: -12 }, 1 / 60);
     expect(getTrackInfo(inner.x, inner.z).distanceFromCenter).toBeLessThanOrEqual(7.55);
     expect(inner.vz).toBeGreaterThan(-1);
+  });
+});
+
+describe("경사와 뱅킹", () => {
+  it("높이는 출발선에서 0이고 오르내린다", () => {
+    expect(elevationAt(0)).toBeCloseTo(0);
+    expect(elevationAt(0.25)).toBeCloseTo(DEFAULT_COURSE.elevationHeight);
+    expect(elevationAt(0.5)).toBeCloseTo(0);
+    expect(elevationAt(0.75)).toBeCloseTo(DEFAULT_COURSE.elevationHeight);
+  });
+
+  it("경사는 오르막에서 양수, 내리막에서 음수다", () => {
+    expect(gradeAt(0.125)).toBeGreaterThan(0.05);
+    expect(gradeAt(0.375)).toBeLessThan(-0.05);
+    expect(gradeAt(0)).toBeCloseTo(0);
+  });
+
+  it("뱅킹은 코너에서만 걸린다", () => {
+    // 오른쪽 코너 한가운데 (progress 약 0.25)
+    const corner = pointAtProgress(0.25);
+    const cornerInfo = getTrackInfo(corner.x, corner.z);
+    expect(bankingAt(cornerInfo.progress)).toBeGreaterThan(0.1);
+    // 아래쪽 직선 한가운데는 뱅킹 없음
+    expect(bankingAt(0)).toBeCloseTo(0);
+    expect(bankingAt(0.5)).toBeCloseTo(0);
+  });
+
+  it("뱅킹 코너에서는 바깥쪽 노면이 안쪽보다 높다", () => {
+    const corner = pointAtProgress(0.25); // 오른쪽 코너 꼭짓점 근처
+    const info = getTrackInfo(corner.x, corner.z);
+    const rx = -Math.sin(info.tangentHeading);
+    const rz = Math.cos(info.tangentHeading);
+    const outer = heightAt(corner.x + rx * 4, corner.z + rz * 4);
+    const inner = heightAt(corner.x - rx * 4, corner.z - rz * 4);
+    expect(outer).toBeGreaterThan(inner + 0.5);
+  });
+
+  it("도로에서 멀어지면 높이가 평지로 돌아간다", () => {
+    expect(heightAt(0, 0)).toBeLessThan(0.5); // 코스 안쪽 한가운데
+    const top = pointAtProgress(0.25);
+    expect(heightAt(top.x, top.z)).toBeGreaterThan(7);
+  });
+
+  it("경사 가속도는 오르막에서 진행 반대, 뱅킹에서 안쪽을 향한다", () => {
+    const uphill = getTrackInfo(...(() => { const p = pointAtProgress(0.125); return [p.x, p.z] as const; })());
+    const a = slopeAccelAt(uphill);
+    const along = a.x * Math.cos(uphill.tangentHeading) + a.z * Math.sin(uphill.tangentHeading);
+    expect(along).toBeLessThan(-0.4);
+    const cornerPt = pointAtProgress(0.25);
+    const corner = getTrackInfo(cornerPt.x, cornerPt.z);
+    const ca = slopeAccelAt(corner);
+    const rx = -Math.sin(corner.tangentHeading);
+    const rz = Math.cos(corner.tangentHeading);
+    // 오른쪽 방향 성분이 음수 = 안쪽으로 당긴다
+    expect(ca.x * rx + ca.z * rz).toBeLessThan(-0.5);
   });
 });

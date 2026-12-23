@@ -120,9 +120,15 @@ add(roundedBox(2.08, 0.2, 1.74, 0.09), white, -0.18, 1.59, 0);
     steer: number,
     throttle: number,
     dt: number,
+    y = 0,
+    surfacePitch = 0, // 오르막이면 양수 (코가 들린다)
+    surfaceRoll = 0, // 오른쪽이 높으면 음수
   ): void {
-    this.group.position.set(x, 0, z);
+    this.group.position.set(x, y, z);
+    this.group.rotation.order = "YXZ";
     this.group.rotation.y = -heading;
+    this.group.rotation.z = surfacePitch;
+    this.group.rotation.x = surfaceRoll;
 
     const wheelSpin = (forwardSpeed / 0.38) * dt;
     for (const w of this.wheels) w.rotation.z -= wheelSpin;
@@ -150,7 +156,7 @@ function makeBrushTexture(): THREE.Texture {
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#f6f1e8";
+  ctx.fillStyle = "#d9cdb8";
   ctx.fillRect(0, 0, 128, 128);
   ctx.lineCap = "round";
   let seed = 4242;
@@ -161,9 +167,9 @@ function makeBrushTexture(): THREE.Texture {
   for (let i = 0; i < 420; i++) {
     const warm = rand() < 0.6;
     ctx.strokeStyle = warm
-      ? `rgba(255,228,196,${0.06 + rand() * 0.12})`
-      : `rgba(214,226,242,${0.06 + rand() * 0.12})`;
-    ctx.lineWidth = 2 + rand() * 5;
+      ? `rgba(255,228,196,${0.18 + rand() * 0.3})`
+      : `rgba(150,130,170,${0.14 + rand() * 0.24})`;
+    ctx.lineWidth = 3 + rand() * 8;
     const x = rand() * 128;
     const y = rand() * 128;
     const len = 8 + rand() * 30;

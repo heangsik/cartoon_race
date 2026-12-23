@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { DEFAULT_COURSE, type CourseDefinition } from "./config";
-import { courseLength, pointAtProgress } from "./trackData";
+import { bankingAt, courseLength, elevationAt, pointAtProgress } from "./trackData";
 import { roundedBox } from "./scenery";
 
 const SAMPLES = 480;
@@ -23,8 +23,10 @@ function ribbon(
     // 오른쪽 방향 벡터
     const rx = -Math.sin(p.heading);
     const rz = Math.cos(p.heading);
-    positions.push(p.x + rx * offsetA, y, p.z + rz * offsetA);
-    positions.push(p.x + rx * offsetB, y, p.z + rz * offsetB);
+    const baseY = elevationAt(i / SAMPLES, course) + y;
+    const bankTan = Math.tan(bankingAt(i / SAMPLES, course));
+    positions.push(p.x + rx * offsetA, baseY + offsetA * bankTan, p.z + rz * offsetA);
+    positions.push(p.x + rx * offsetB, baseY + offsetB * bankTan, p.z + rz * offsetB);
     const arc = (i / SAMPLES) * courseLength(course);
     uvs.push(arc / 9, offsetA / 9, arc / 9, offsetB / 9);
     if (colorAt) {
@@ -64,7 +66,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
 
   // 포장도로
   const asphalt = new THREE.MeshStandardMaterial({
-    color: 0x323a52,
+    color: 0x24335e,
     roughness: 0.95,
     side: THREE.DoubleSide,
     map: makeBrushTexture(1357),
@@ -106,8 +108,9 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
   const dashes = new THREE.InstancedMesh(dashGeo, dashMat, dashCount);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < dashCount; i++) {
-    const p = pointAtProgress((i * 7 + 3.5) / totalLength, course);
-    dummy.position.set(p.x, 0.05, p.z);
+    const prog = (i * 7 + 3.5) / totalLength;
+    const p = pointAtProgress(prog, course);
+    dummy.position.set(p.x, elevationAt(prog, course) + 0.05, p.z);
     dummy.rotation.set(0, -p.heading, 0);
     dummy.updateMatrix();
     dashes.setMatrixAt(i, dummy.matrix);
@@ -123,7 +126,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
     new THREE.MeshStandardMaterial({ map: checker, roughness: 0.85 }),
   );
   startLine.geometry.rotateX(-Math.PI / 2);
-  startLine.position.set(start.x, 0.05, start.z);
+  startLine.position.set(start.x, elevationAt(0, course) + 0.05, start.z);
   startLine.rotation.y = -start.heading;
   startLine.receiveShadow = true;
   group.add(startLine);
@@ -154,7 +157,10 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
     const rz = Math.cos(p.heading);
     const x = p.x + rx * offset;
     const z = p.z + rz * offset;
-    positions.push(x, 0.25, z, x, 0.8, z);
+    const baseY =
+      elevationAt(i / SAMPLES, course) +
+      offset * Math.tan(bankingAt(i / SAMPLES, course));
+    positions.push(x, baseY + 0.25, z, x, baseY + 0.8, z);
     const arc = (i / SAMPLES) * courseLength(course);
     uvs.push(arc / 9, 0, arc / 9, 0.35);
     if (i < SAMPLES) {
@@ -179,10 +185,17 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
   const posts = new THREE.InstancedMesh(postGeo, postMat, postCount);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < postCount; i++) {
-    const p = pointAtProgress((i * 9) / totalLength, course);
+    const prog = (i * 9) / totalLength;
+    const p = pointAtProgress(prog, course);
     const rx = -Math.sin(p.heading);
     const rz = Math.cos(p.heading);
-    dummy.position.set(p.x + rx * offset, 0.4, p.z + rz * offset);
+    dummy.position.set(
+      p.x + rx * offset,
+      elevationAt(prog, course) +
+        offset * Math.tan(bankingAt(prog, course)) +
+        0.4,
+      p.z + rz * offset,
+    );
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     posts.setMatrixAt(i, dummy.matrix);
@@ -230,7 +243,7 @@ function makeBrushTexture(seedStart: number): THREE.Texture {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#f2ede2";
+  ctx.fillStyle = "#c9bda6";
   ctx.fillRect(0, 0, 256, 256);
   ctx.lineCap = "round";
   let seed = seedStart;
@@ -238,14 +251,22 @@ function makeBrushTexture(seedStart: number): THREE.Texture {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     return seed / 0x7fffffff;
   };
-  const colors = ["255,255,255", "255,226,188", "205,225,245", "228,232,220"];
-  for (let i = 0; i < 900; i++) {
+  const colors = [
+    "255,255,255",
+    "255,232,196",
+    "255,205,160",
+    "190,215,250",
+    "150,130,190",
+    "105,90,130",
+    "120,85,55",
+  ];
+  for (let i = 0; i < 700; i++) {
     const c = colors[Math.floor(rand() * colors.length)];
-    ctx.strokeStyle = `rgba(${c},${0.05 + rand() * 0.12})`;
-    ctx.lineWidth = 2.5 + rand() * 6;
+    ctx.strokeStyle = `rgba(${c},${0.2 + rand() * 0.36})`;
+    ctx.lineWidth = 5 + rand() * 12;
     const x = rand() * 256;
     const y = rand() * 256;
-    const len = 10 + rand() * 40;
+    const len = 26 + rand() * 90;
     const angle = (rand() - 0.5) * 0.7;
     ctx.beginPath();
     ctx.moveTo(x, y);

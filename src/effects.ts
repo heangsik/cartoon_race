@@ -60,7 +60,7 @@ export class Effects {
     this.group.add(smoke);
   }
 
-  update(car: CarState, lateralSpeed: number, forwardSpeed: number, dt: number): void {
+  update(car: CarState, lateralSpeed: number, forwardSpeed: number, dt: number, carY = 0): void {
     const drifting = Math.abs(lateralSpeed) > 3.2 && Math.abs(forwardSpeed) > 5;
 
     if (drifting) {
@@ -69,7 +69,7 @@ export class Effects {
         this.skidTimer = 0.035;
         for (const side of [-1, 1]) {
           const p = rearWheelPos(car, side);
-          this.dummy.position.set(p.x, 0.06, p.z);
+          this.dummy.position.set(p.x, carY + 0.06, p.z);
           this.dummy.rotation.set(0, -car.heading, 0);
           this.dummy.updateMatrix();
           this.skidMesh.setMatrixAt(this.skidIndex, this.dummy.matrix);
@@ -83,7 +83,7 @@ export class Effects {
         const i = this.smokeIndex;
         this.smokeIndex = (this.smokeIndex + 1) % this.smokeCount;
         this.smokePos[i * 3] = p.x + (Math.random() - 0.5) * 0.5;
-        this.smokePos[i * 3 + 1] = 0.35;
+        this.smokePos[i * 3 + 1] = carY + 0.35;
         this.smokePos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.5;
         this.smokeVel[i * 3] = car.vx * 0.25 + (Math.random() - 0.5) * 1.4;
         this.smokeVel[i * 3 + 1] = 1.6 + Math.random() * 1.2;
