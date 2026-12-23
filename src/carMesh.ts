@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { roundedBox } from "./scenery";
 
 // 미니 형태를 모티브로 한 카툰풍 차. 브랜드 로고와 이름은 쓰지 않는다.
 // 차 앞방향은 +X 축이다.
@@ -11,8 +12,9 @@ export class CarMesh {
   private pitch = 0;
 
   constructor() {
-    const red = new THREE.MeshStandardMaterial({ color: 0xe23b3b, roughness: 0.45 });
-    const white = new THREE.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.5 });
+    const brush = makeBrushTexture();
+    const red = new THREE.MeshStandardMaterial({ color: 0xe23b3b, roughness: 0.5, map: brush });
+    const white = new THREE.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.55, map: brush });
     const dark = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.7 });
     const glass = new THREE.MeshStandardMaterial({
       color: 0x9fd4e8,
@@ -45,22 +47,21 @@ export class CarMesh {
     };
 
     // 차체: 짧고 둥글게
-    add(new THREE.BoxGeometry(3.6, 0.72, 1.8), red, 0, 0.58, 0);
-    const nose = add(new THREE.SphereGeometry(0.9, 20, 14), red, 1.55, 0.58, 0);
+    add(roundedBox(3.6, 0.74, 1.82, 0.3), red, 0, 0.58, 0);
+    const nose = add(new THREE.SphereGeometry(0.9, 28, 20), red, 1.55, 0.58, 0);
     nose.scale.set(0.75, 0.42, 1.0);
-    const tail = add(new THREE.SphereGeometry(0.9, 20, 14), red, -1.55, 0.58, 0);
+    const tail = add(new THREE.SphereGeometry(0.9, 28, 20), red, -1.55, 0.58, 0);
     tail.scale.set(0.7, 0.42, 1.0);
     // 보닛 줄무늬
-    add(new THREE.BoxGeometry(1.5, 0.06, 0.34), white, 1.05, 0.96, -0.42);
-    add(new THREE.BoxGeometry(1.5, 0.06, 0.34), white, 1.05, 0.96, 0.42);
+    add(roundedBox(1.5, 0.07, 0.34, 0.03), white, 1.05, 0.97, -0.42);
+    add(roundedBox(1.5, 0.07, 0.34, 0.03), white, 1.05, 0.97, 0.42);
 
     // 캐빈과 지붕
-    add(new THREE.BoxGeometry(1.95, 0.62, 1.62), glass, -0.18, 1.2, 0);
-    const roof = add(new THREE.BoxGeometry(2.05, 0.16, 1.72), white, -0.18, 1.58, 0);
-    roof.geometry.translate(0, 0, 0);
+    add(roundedBox(1.95, 0.64, 1.62, 0.26), glass, -0.18, 1.2, 0);
+add(roundedBox(2.08, 0.2, 1.74, 0.09), white, -0.18, 1.59, 0);
     for (const side of [-1, 1]) {
-      add(new THREE.BoxGeometry(0.14, 0.62, 0.14), red, 0.78, 1.2, side * 0.76);
-      add(new THREE.BoxGeometry(0.14, 0.62, 0.14), red, -1.14, 1.2, side * 0.76);
+      add(new THREE.CylinderGeometry(0.085, 0.085, 0.62, 10), red, 0.78, 1.2, side * 0.76);
+      add(new THREE.CylinderGeometry(0.085, 0.085, 0.62, 10), red, -1.14, 1.2, side * 0.76);
     }
 
     // 동그란 헤드램프와 그릴, 범퍼
@@ -69,16 +70,15 @@ export class CarMesh {
       lamp.scale.set(0.55, 1, 1);
       add(new THREE.SphereGeometry(0.11, 12, 10), red, -1.98, 0.74, side * 0.58);
       // 사이드미러
-      add(new THREE.BoxGeometry(0.1, 0.16, 0.24), white, 0.72, 1.28, side * 0.95);
+      add(roundedBox(0.12, 0.18, 0.26, 0.05), white, 0.72, 1.28, side * 0.95);
     }
-    add(new THREE.BoxGeometry(0.1, 0.34, 0.95), dark, 2.02, 0.52, 0);
-    add(new THREE.BoxGeometry(0.22, 0.2, 1.86), chrome, 1.95, 0.3, 0);
-    add(new THREE.BoxGeometry(0.22, 0.2, 1.86), chrome, -1.95, 0.3, 0);
+    add(roundedBox(0.12, 0.36, 0.95, 0.05), dark, 2.02, 0.52, 0);
+    add(roundedBox(0.24, 0.22, 1.88, 0.1), chrome, 1.95, 0.3, 0);
+    add(roundedBox(0.24, 0.22, 1.88, 0.1), chrome, -1.95, 0.3, 0);
 
     // 바퀴
-    const tireGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.3, 20);
-    tireGeo.rotateX(Math.PI / 2);
-    const hubGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.32, 14);
+    const tireGeo = new THREE.TorusGeometry(0.27, 0.14, 16, 32);
+    const hubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.3, 24);
     hubGeo.rotateX(Math.PI / 2);
     for (const [wx, wz, front] of [
       [1.18, -0.86, true],
@@ -99,7 +99,7 @@ export class CarMesh {
       if (front) this.frontPivots.push(pivot);
       // 펜더
       const fender = new THREE.Mesh(
-        new THREE.SphereGeometry(0.48, 14, 10),
+        new THREE.SphereGeometry(0.48, 24, 16),
         red,
       );
       fender.scale.set(1.15, 0.55, 0.55);
@@ -142,4 +142,40 @@ export class CarMesh {
     this.body.rotation.z = this.pitch;
     this.body.position.y = Math.abs(forwardSpeed) > 1 ? Math.sin(performance.now() * 0.03) * 0.008 : 0;
   }
+}
+
+// 차체에 옅게 입히는 붓결 텍스처
+function makeBrushTexture(): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#f6f1e8";
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.lineCap = "round";
+  let seed = 4242;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  for (let i = 0; i < 420; i++) {
+    const warm = rand() < 0.6;
+    ctx.strokeStyle = warm
+      ? `rgba(255,228,196,${0.06 + rand() * 0.12})`
+      : `rgba(214,226,242,${0.06 + rand() * 0.12})`;
+    ctx.lineWidth = 2 + rand() * 5;
+    const x = rand() * 128;
+    const y = rand() * 128;
+    const len = 8 + rand() * 30;
+    const angle = (rand() - 0.5) * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

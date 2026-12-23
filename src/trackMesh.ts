@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DEFAULT_COURSE, type CourseDefinition } from "./config";
 import { courseLength, pointAtProgress } from "./trackData";
+import { roundedBox } from "./scenery";
 
 const SAMPLES = 480;
 
@@ -14,6 +15,7 @@ function ribbon(
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const colors: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
 
   for (let i = 0; i <= SAMPLES; i++) {
@@ -23,6 +25,8 @@ function ribbon(
     const rz = Math.cos(p.heading);
     positions.push(p.x + rx * offsetA, y, p.z + rz * offsetA);
     positions.push(p.x + rx * offsetB, y, p.z + rz * offsetB);
+    const arc = (i / SAMPLES) * courseLength(course);
+    uvs.push(arc / 9, offsetA / 9, arc / 9, offsetB / 9);
     if (colorAt) {
       const c = colorAt((i / SAMPLES) * courseLength(course));
       colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
@@ -35,6 +39,7 @@ function ribbon(
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   if (colorAt) {
     geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   }
@@ -59,9 +64,10 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
 
   // 포장도로
   const asphalt = new THREE.MeshStandardMaterial({
-    color: 0x2e3448,
+    color: 0x323a52,
     roughness: 0.95,
     side: THREE.DoubleSide,
+    map: makeBrushTexture(1357),
   });
   group.add(flatMesh(ribbon(course, -half, half, 0.02), asphalt));
 
@@ -70,6 +76,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
     color: 0xf5f2e6,
     roughness: 0.8,
     side: THREE.DoubleSide,
+    map: makeBrushTexture(2468),
   });
   group.add(flatMesh(ribbon(course, half - 0.45, half - 0.05, 0.045), lineMat));
   group.add(flatMesh(ribbon(course, -half + 0.05, -half + 0.45, 0.045), lineMat));
@@ -79,6 +86,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
     vertexColors: true,
     roughness: 0.85,
     side: THREE.DoubleSide,
+    map: makeBrushTexture(3579),
   });
   const red = new THREE.Color(0xe23b2e);
   const white = new THREE.Color(0xf5f2e6);
@@ -88,8 +96,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
   group.add(flatMesh(ribbon(course, -half - 0.7, -half, 0.035, curbColor), curbMat));
 
   // 가운데 2차선 표시 (점선)
-  const dashGeo = new THREE.PlaneGeometry(3, 0.3);
-  dashGeo.rotateX(-Math.PI / 2);
+  const dashGeo = roundedBox(3, 0.04, 0.32, 0.02);
   const dashMat = new THREE.MeshStandardMaterial({
     color: 0xffd94d,
     roughness: 0.8,
@@ -100,7 +107,7 @@ export function buildTrack(course: CourseDefinition = DEFAULT_COURSE): THREE.Gro
   const dummy = new THREE.Object3D();
   for (let i = 0; i < dashCount; i++) {
     const p = pointAtProgress((i * 7 + 3.5) / totalLength, course);
-    dummy.position.set(p.x, 0.045, p.z);
+    dummy.position.set(p.x, 0.05, p.z);
     dummy.rotation.set(0, -p.heading, 0);
     dummy.updateMatrix();
     dashes.setMatrixAt(i, dummy.matrix);
@@ -133,11 +140,13 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
   const railMat = new THREE.MeshStandardMaterial({
     color: 0x3a4256,
     roughness: 0.6,
-    metalness: 0.2,
+    metalness: 0.1,
     side: THREE.DoubleSide,
+    map: makeBrushTexture(4680),
   });
   // 세로 띠: ribbon을 높이 방향으로 세운다.
   const positions: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= SAMPLES; i++) {
     const p = pointAtProgress(i / SAMPLES, course);
@@ -146,6 +155,8 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
     const x = p.x + rx * offset;
     const z = p.z + rz * offset;
     positions.push(x, 0.25, z, x, 0.8, z);
+    const arc = (i / SAMPLES) * courseLength(course);
+    uvs.push(arc / 9, 0, arc / 9, 0.35);
     if (i < SAMPLES) {
       const a = i * 2;
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -153,6 +164,7 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   const rail = new THREE.Mesh(geo, railMat);
@@ -160,7 +172,7 @@ function buildGuardrail(course: CourseDefinition, offset: number): THREE.Group {
   group.add(rail);
 
   // 기둥
-  const postGeo = new THREE.BoxGeometry(0.14, 0.8, 0.14);
+  const postGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.8, 12);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x2c3242, roughness: 0.6 });
   const totalLength = courseLength(course);
   const postCount = Math.floor(totalLength / 9);
@@ -191,7 +203,59 @@ function makeCheckerTexture(): THREE.Texture {
       ctx.fillRect(x * cell, y * cell, cell, cell);
     }
   }
+  ctx.lineCap = "round";
+  let seed = 777;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  for (let i = 0; i < 160; i++) {
+    ctx.strokeStyle = `rgba(255,230,200,${0.05 + rand() * 0.1})`;
+    ctx.lineWidth = 2 + rand() * 4;
+    const x = rand() * canvas.width;
+    const y = rand() * canvas.height;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 6 + rand() * 18, y + (rand() - 0.5) * 6);
+    ctx.stroke();
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 도로·연석에 입히는 붓결 텍스처
+function makeBrushTexture(seedStart: number): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#f2ede2";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.lineCap = "round";
+  let seed = seedStart;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const colors = ["255,255,255", "255,226,188", "205,225,245", "228,232,220"];
+  for (let i = 0; i < 900; i++) {
+    const c = colors[Math.floor(rand() * colors.length)];
+    ctx.strokeStyle = `rgba(${c},${0.05 + rand() * 0.12})`;
+    ctx.lineWidth = 2.5 + rand() * 6;
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const len = 10 + rand() * 40;
+    const angle = (rand() - 0.5) * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }

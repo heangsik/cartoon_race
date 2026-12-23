@@ -85,7 +85,7 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 const scene = new THREE.Scene();
 // 하늘은 scenery의 그라데이션 돔이 그리고, 이 색은 그 뒤 배경값이다.
 scene.background = new THREE.Color(0xffb37a);
-scene.fog = new THREE.Fog(0xffc491, 280, 640);
+scene.fog = new THREE.Fog(0xffc491, 330, 720);
 
 // iframe이 처음에는 0 크기로 잡혔다가 커지는 경우에도 화면이 따라가도록
 // 컨테이너 크기를 기준으로 잡고, 프레임마다 달라졌는지 확인한다.
@@ -116,9 +116,9 @@ function syncSize(): void {
 }
 syncSize();
 
-const hemi = new THREE.HemisphereLight(0xffe3c2, 0x86b03c, 1.0);
+const hemi = new THREE.HemisphereLight(0xffe3c2, 0x6fa843, 1.15);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffdfae, 2.0);
+const sun = new THREE.DirectionalLight(0xffdfae, 1.85);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1536, 1536);
 sun.shadow.camera.left = -55;
