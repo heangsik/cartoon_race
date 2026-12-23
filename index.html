@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>카툰 레이싱 연습</title>
     <style>
       html, body {
@@ -12,6 +12,12 @@
         background: #aee3f5;
         font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
         user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: none;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
       }
       #game { position: fixed; inset: 0; }
       #game canvas { display: block; }
@@ -116,16 +122,139 @@
         padding: 7px 16px;
         white-space: nowrap;
       }
+
+      /* 터치 조작: 터치 기기이거나 좁은 화면일 때만 보인다 (body.touch는 input.ts가 붙인다) */
+      #touch-controls { display: none; }
+      body.touch #touch-controls {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      body.touch #hud-help { display: none; }
+      .touch-cluster {
+        position: absolute;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+      }
+      #touch-steer { left: calc(14px + env(safe-area-inset-left)); }
+      #touch-pedals { right: calc(14px + env(safe-area-inset-right)); }
+      .touch-btn {
+        pointer-events: auto;
+        touch-action: none;
+        font: inherit;
+        font-weight: 900;
+        color: #22303c;
+        background: rgba(255, 255, 255, 0.55);
+        border: 3px solid rgba(34, 48, 60, 0.7);
+        border-radius: 50%;
+        width: 72px;
+        height: 72px;
+        font-size: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .touch-btn.small-label { font-size: 14px; line-height: 1.15; }
+      .touch-btn.active {
+        background: rgba(226, 59, 59, 0.75);
+        color: #fff;
+      }
+      #touch-throttle { width: 88px; height: 88px; font-size: 17px; }
+      #touch-top {
+        position: absolute;
+        top: calc(10px + env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 10px;
+      }
+      #touch-top .touch-btn {
+        width: auto;
+        height: 42px;
+        border-radius: 21px;
+        padding: 0 18px;
+        font-size: 15px;
+      }
+      .touch-only { display: none; }
+      body.touch .touch-only { display: block; }
+      body.touch .no-touch { display: none; }
+
+      /* 좁은 화면: HUD와 시작 카드가 겹치지 않게 줄인다 */
+      @media (max-width: 640px) {
+        .panel { padding: 8px 10px; border-radius: 12px; border-width: 2px; }
+        #lap-panel { top: 10px; left: 10px; min-width: 128px; }
+        #lap-panel .row { font-size: 12px; gap: 10px; }
+        #lap-panel .small { font-size: 11px; }
+        #speed-panel { top: 10px; right: 10px; min-width: 64px; }
+        #hud-speed { font-size: 30px; }
+        #speed-panel .unit { font-size: 11px; }
+        #hud-center { font-size: 64px; }
+        #hud-wrongway { font-size: 30px; }
+        #hud-camera { bottom: 118px; font-size: 17px; }
+        #touch-top { top: calc(104px + env(safe-area-inset-top)); }
+        .touch-cluster { gap: 8px; }
+        .touch-btn { width: 58px; height: 58px; font-size: 22px; }
+        .touch-btn.small-label { font-size: 12px; }
+        #touch-throttle { width: 72px; height: 72px; font-size: 15px; }
+        #hud-help { display: none; }
+        #start-screen .card {
+          max-width: 92vw;
+          box-sizing: border-box;
+          padding: 20px 22px;
+        }
+        #start-screen h1 { font-size: 26px; }
+        #start-screen p { font-size: 14px; }
+        #start-button { font-size: 20px; padding: 14px 48px; }
+      }
+      /* 가로로 누운 폰: 높이가 낮으니 더 납작하게 */
+      @media (max-height: 500px) {
+        .panel { padding: 6px 10px; border-radius: 12px; border-width: 2px; }
+        #lap-panel { top: 8px; left: 8px; min-width: 122px; }
+        #lap-panel .row { font-size: 11px; line-height: 1.4; gap: 10px; }
+        #speed-panel { top: 8px; right: 8px; min-width: 58px; }
+        #hud-speed { font-size: 26px; }
+        #hud-center { font-size: 56px; top: 26%; }
+        #hud-help { display: none; }
+        .touch-btn { width: 62px; height: 62px; }
+        #touch-throttle { width: 76px; height: 76px; }
+        .touch-cluster { bottom: calc(10px + env(safe-area-inset-bottom)); }
+        #start-screen .card { padding: 14px 28px; max-width: 92vw; box-sizing: border-box; }
+        #start-screen h1 { font-size: 24px; }
+        #start-screen p { margin-bottom: 12px; font-size: 13px; }
+      }
     </style>
-    <script type="module" crossorigin src="./assets/index--IukA5gA.js"></script>
+    <script type="module" crossorigin src="./assets/index-CBeRoxng.js"></script>
   </head>
   <body>
     <div id="game"></div>
     <div id="hud"></div>
+    <div id="touch-controls" aria-hidden="true">
+      <div id="touch-top">
+        <button class="touch-btn" id="touch-camera" type="button">시점</button>
+        <button class="touch-btn" id="touch-reset" type="button">리셋</button>
+      </div>
+      <div class="touch-cluster" id="touch-steer">
+        <button class="touch-btn" id="touch-left" type="button">◀</button>
+        <button class="touch-btn" id="touch-right" type="button">▶</button>
+      </div>
+      <div class="touch-cluster" id="touch-pedals">
+        <button class="touch-btn small-label" id="touch-handbrake" type="button">드리<br />프트</button>
+        <button class="touch-btn small-label" id="touch-brake" type="button">브레<br />이크</button>
+        <button class="touch-btn" id="touch-throttle" type="button">가속</button>
+      </div>
+    </div>
     <div id="start-screen">
       <div class="card">
         <h1>카툰 레이싱 연습</h1>
-        <p>W 가속 · S 브레이크/후진 · A/D 조향 · 스페이스 드리프트<br />컨트롤러는 RT 가속 · LT 브레이크 · 스틱 조향 · B 드리프트</p>
+        <p class="no-touch">W 가속 · S 브레이크/후진 · A/D 조향 · 스페이스 드리프트<br />컨트롤러는 RT 가속 · LT 브레이크 · 스틱 조향 · B 드리프트</p>
+        <p class="touch-only">왼쪽 버튼으로 조향, 오른쪽 버튼으로 가속·브레이크<br />드리프트 버튼을 누른 채 꺾으면 미끄러져요</p>
         <button id="start-button" type="button">시작</button>
       </div>
     </div>
